@@ -1,0 +1,62 @@
+---
+title: "Secuelas"
+subtitle: "¿A la nueva temporada le va mejor o peor que a la anterior?"
+---
+
+```{python}
+import pandas as pd
+from IPython.display import HTML, Markdown, display
+from utils import DATOS, actualizado, etiqueta, historial, nombre, num, portada, puntaje, tabla_html
+
+hist = historial()
+actual = hist[hist["fecha"] == hist["fecha"].max()]
+sec = pd.read_csv(DATOS / "secuelas.csv").merge(actual, on="id")
+
+# Comparo el puntaje con el de la temporada anterior
+sec["dif_puntaje"] = sec["puntaje"] - sec["previa_puntaje"]
+# Qué parte del público de la temporada anterior ya sigue la nueva
+sec["retencion"] = sec["miembros"] / sec["previa_miembros"] * 100
+
+
+def veredicto(r):
+    if pd.isna(r["dif_puntaje"]):
+        return "Sin puntaje todavía"
+    if r["dif_puntaje"] >= 0.10:
+        return "Le va mejor"
+    if r["dif_puntaje"] <= -0.10:
+        return "Le va peor"
+    return "Parecido"
+
+
+sec["veredicto"] = sec.apply(veredicto, axis=1)
+COLORES = {"Le va mejor": "verde", "Parecido": "amarillo", "Le va peor": "rojo", "Sin puntaje todavía": "gris"}
+sec = sec.sort_values("miembros", ascending=False)
+
+mejor = (sec["veredicto"] == "Le va mejor").sum()
+peor = (sec["veredicto"] == "Le va peor").sum()
+display(Markdown(
+    f"Esta temporada hay **{len(sec)} secuelas**. A **{mejor}** les va mejor que a su temporada anterior "
+    f"y a **{peor}** les va peor. Datos actualizados el **{actualizado()}**.\n\n"
+    f"Comparo dos cosas:\n\n"
+    f"- **Puntaje**: la nota que le pone la gente en AniList, contra la nota de la temporada anterior. "
+    f"Si sube al menos 0,10, le va mejor; si baja 0,10 o más, le va peor.\n"
+    f"- **Público que volvió**: cuántos miembros tiene la nueva temporada comparado con la anterior. "
+    f"Siempre es menos del 100%, porque la anterior tuvo mucho más tiempo para sumar gente, "
+    f"pero muestra cuánto del público original se enganchó con la continuación."
+))
+```
+
+```{python}
+if len(sec):
+    display(HTML(tabla_html(sec, [
+        ("", portada),
+        ("Nueva temporada", nombre),
+        ("Veredicto", lambda r: etiqueta(r["veredicto"], COLORES[r["veredicto"]])),
+        ("Puntaje", lambda r: f'{puntaje(r["puntaje"])} <small>antes {puntaje(r["previa_puntaje"])}</small>'),
+        ("Público que volvió", lambda r: f'{r["retencion"]:.0f}%' if pd.notna(r["retencion"]) else "-"),
+        ("Miembros", lambda r: f'{num(r["miembros"])} <small>antes {num(r["previa_miembros"])}</small>'),
+        ("Temporada anterior", lambda r: f'<a href="{r["previa_url"]}" target="_blank">{r["previa_titulo"]}</a>'),
+    ])))
+else:
+    display(Markdown("Esta temporada no hay secuelas."))
+```

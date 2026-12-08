@@ -1,0 +1,121 @@
+---
+title: "Esta temporada"
+subtitle: "¿A qué estreno le está yendo bien?"
+---
+
+```{python}
+import pandas as pd
+from IPython.display import HTML, Markdown, display
+from utils import ESTACIONES, actualizado, etiqueta, historial, nombre, num, portada, puntaje, tabla_html
+
+hist = historial()
+hoy = hist["fecha"].max()
+actual = hist[hist["fecha"] == hoy].copy()
+
+# Solo series de TV que se estrenan esta temporada
+actual = actual[actual["tipo"] == "TV"].copy()
+estacion = ESTACIONES.get(actual["temporada"].mode().iat[0], "") if len(actual) else ""
+anio = int(actual["anio"].mode().iat[0]) if len(actual) else ""
+
+# Semáforo: comparo a cada anime con el resto de los estrenos de la temporada
+actual["percentil"] = actual["miembros"].rank(pct=True)
+
+
+def semaforo(p):
+    if p >= 0.75:
+        return "Éxito"
+    if p >= 0.35:
+        return "Normal"
+    return "Flojo"
+
+
+COLORES = {"Éxito": "verde", "Normal": "amarillo", "Flojo": "rojo"}
+
+
+actual["semaforo"] = actual["percentil"].map(semaforo)
+
+# Crecimiento de la última semana (cuando ya hay historial suficiente)
+hace_7 = hist[hist["fecha"] <= hoy - pd.Timedelta(days=7)]
+if len(hace_7):
+    base = hace_7[hace_7["fecha"] == hace_7["fecha"].max()].set_index("id")["miembros"]
+    actual["crecimiento"] = actual["id"].map(base).rsub(actual["miembros"])
+    actual["crecimiento_pct"] = actual["crecimiento"] / actual["id"].map(base) * 100
+else:
+    actual["crecimiento"] = pd.NA
+    actual["crecimiento_pct"] = pd.NA
+
+actual = actual.sort_values("miembros", ascending=False)
+exitos = (actual["semaforo"] == "Éxito").sum()
+
+display(Markdown(
+    f"Temporada **{estacion} {anio}**: {len(actual)} series nuevas. Datos actualizados el **{actualizado()}**.\n\n"
+    f"El semáforo compara a cada anime con el resto de los estrenos de la temporada según sus "
+    f"**miembros en AniList** (cuánta gente lo agregó a su lista):\n\n"
+    f"- {etiqueta('Éxito', 'verde')} está entre el 25% más seguido de la temporada.\n"
+    f"- {etiqueta('Normal', 'amarillo')} está en la mitad de la tabla.\n"
+    f"- {etiqueta('Flojo', 'rojo')} está entre el 35% menos seguido."
+))
+```
+
+## Los más seguidos
+
+```{python}
+top = actual.iloc[0]
+display(Markdown(
+    f"El estreno más fuerte de la temporada es **{top['titulo']}**, con {num(top['miembros'])} miembros"
+    + (f" y un puntaje de {puntaje(top['puntaje'])}." if pd.notna(top["puntaje"]) else ".")
+))
+
+display(HTML(tabla_html(actual, [
+    ("", portada),
+    ("Anime", nombre),
+    ("Estado", lambda r: etiqueta(r["semaforo"], COLORES[r["semaforo"]])),
+    ("Miembros", lambda r: num(r["miembros"])),
+    ("Últimos 7 días", lambda r: "-" if pd.isna(r["crecimiento"]) else f"+{num(r['crecimiento'])}"),
+    ("Puntaje", lambda r: puntaje(r["puntaje"])),
+    ("Estudio", lambda r: r["estudios"] if isinstance(r["estudios"], str) else "-"),
+])))
+```
+
+## Los que más crecieron esta semana
+
+```{python}
+if actual["crecimiento"].notna().any():
+    crecen = actual.dropna(subset=["crecimiento"]).sort_values("crecimiento_pct", ascending=False).head(10)
+    display(Markdown(
+        "Un anime puede tener pocos miembros pero estar creciendo muy rápido: "
+        "eso suele pasar cuando se vuelve viral o cuando un episodio da que hablar."
+    ))
+    display(HTML(tabla_html(crecen, [
+        ("", portada),
+        ("Anime", nombre),
+        ("Nuevos miembros", lambda r: f"+{num(r['crecimiento'])}"),
+        ("Crecimiento", lambda r: f"{r['crecimiento_pct']:.1f}%".replace(".", ",")),
+    ])))
+else:
+    dias = hist["fecha"].nunique()
+    display(Markdown(
+        f"Esta sección aparece cuando haya una semana de historial. "
+        f"Por ahora hay {dias} {'día' if dias == 1 else 'días'} de datos."
+    ))
+```
+
+## Cómo crecieron los más seguidos
+
+```{python}
+import matplotlib.pyplot as plt
+
+if hist["fecha"].nunique() >= 2:
+    ids = actual.head(8)["id"]
+    datos = hist[hist["id"].isin(ids)].pivot_table(index="fecha", columns="titulo", values="miembros")
+    ax = datos.plot(figsize=(10, 5), linewidth=2, marker="o", markersize=3)
+    ax.set_xlabel("")
+    ax.set_ylabel("Miembros en AniList")
+    ax.yaxis.set_major_formatter(lambda x, _: num(x))
+    ax.legend(title="", fontsize=8, loc="upper left")
+    ax.spines[["top", "right"]].set_visible(False)
+    plt.tight_layout()
+    plt.show()
+else:
+    display(Markdown("El gráfico aparece a partir del segundo día de datos."))
+```

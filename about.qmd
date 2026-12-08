@@ -1,0 +1,17 @@
+---
+title: "Sobre este blog"
+---
+
+Soy Barbara, estudiante de Ingeniería y fan del anime. Armé este blog para responder preguntas que siempre me hacía: ¿qué animes son los más vistos?, ¿a este estreno le está yendo bien?, ¿la segunda temporada está gustando más que la primera?
+
+## De dónde salen los datos
+
+- **[AniList](https://anilist.co)**, una de las comunidades de anime más grandes: rankings, temporadas, secuelas, géneros y recomendaciones.
+
+Los datos se descargan solos todos los días.
+
+## ¿Qué significa "audiencia"?
+
+Las plataformas de streaming no publican cuánta gente ve cada anime. Por eso uso los **miembros de AniList**: la cantidad de personas que agregaron el anime a su lista (lo están viendo, lo terminaron o piensan verlo). No es la audiencia exacta, pero sirve muy bien para comparar la popularidad de los animes entre sí.
+
+El código está en [GitHub](https://github.com/barbaraesquivel/anime-en-numeros).

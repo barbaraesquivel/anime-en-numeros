@@ -1,0 +1,61 @@
+---
+title: "Los más vistos de cada año"
+subtitle: "Los animes con más miembros en AniList, según el año en que se estrenaron"
+---
+
+```{python}
+import pandas as pd
+from IPython.display import HTML, Markdown, display
+from utils import DATOS, actualizado, nombre, num, portada, puntaje, tabla_html, tarjetas
+
+rk = pd.read_csv(DATOS / "ranking_anual.csv")
+anios = sorted(rk["anio_ranking"].unique(), reverse=True)
+
+campeones = rk[rk["puesto"] == 1].sort_values("miembros", ascending=False)
+mas = campeones.iloc[0]
+display(Markdown(
+    f"Datos actualizados el **{actualizado()}**. De todos los números uno, el más seguido es "
+    f"**{mas['titulo']}** ({int(mas['anio_ranking'])}), con {num(mas['miembros'])} miembros.\n\n"
+    f"Ojo: los animes más viejos tuvieron más años para sumar gente, así que conviene comparar "
+    f"dentro del mismo año."
+))
+```
+
+## El top 10 de cada año
+
+```{python}
+# Un botón por año; solo se muestra el año elegido
+botones = "".join(
+    f'<button data-anio="{a}" class="{"activo" if i == 0 else ""}">{a}</button>' for i, a in enumerate(anios)
+)
+bloques = "".join(
+    f'<div class="bloque-anio" data-anio="{a}" style="{"" if i == 0 else "display:none"}">'
+    + tarjetas(
+        rk[rk["anio_ranking"] == a].sort_values("puesto").head(10),
+        lambda r: f"{num(r['miembros'])} miembros · {r['tipo']}",
+        puesto=True,
+    )
+    + "</div>"
+    for i, a in enumerate(anios)
+)
+display(HTML(f"""<div class="selector-anio">{botones}</div>{bloques}
+<script>
+document.querySelectorAll(".selector-anio button").forEach(b => b.addEventListener("click", () => {{
+  document.querySelectorAll(".selector-anio button").forEach(x => x.classList.toggle("activo", x === b));
+  document.querySelectorAll(".bloque-anio").forEach(d => d.style.display = d.dataset.anio === b.dataset.anio ? "" : "none");
+}}));
+</script>"""))
+```
+
+## El número uno de cada año
+
+```{python}
+uno = rk[rk["puesto"] == 1].sort_values("anio_ranking", ascending=False)
+display(HTML(tabla_html(uno, [
+    ("Año", lambda r: f"<b>{int(r['anio_ranking'])}</b>"),
+    ("", portada),
+    ("Anime", nombre),
+    ("Miembros", lambda r: num(r["miembros"])),
+    ("Puntaje", lambda r: puntaje(r["puntaje"])),
+])))
+```

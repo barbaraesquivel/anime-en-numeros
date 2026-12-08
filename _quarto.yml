@@ -1,0 +1,42 @@
+project:
+  type: website
+  output-dir: docs
+  render:
+    - "*.qmd"
+  resources:
+    - datos/catalogo.json
+
+lang: es
+
+website:
+  title: "Anime en números"
+  description: "Los animes más vistos, cómo le va a cada estreno y recomendaciones según tus gustos. Se actualiza todos los días."
+  site-url: https://barbaraesquivel.github.io/anime-en-numeros
+  navbar:
+    left:
+      - href: index.qmd
+        text: Inicio
+      - href: temporada.qmd
+        text: Esta temporada
+      - href: secuelas.qmd
+        text: Secuelas
+      - href: ranking.qmd
+        text: Los más vistos por año
+      - href: recomendador.qmd
+        text: Recomendador
+    right:
+      - about.qmd
+      - icon: github
+        href: https://github.com/barbaraesquivel/anime-en-numeros
+
+format:
+  html:
+    theme:
+      light: [flatly, estilo.scss]
+      dark: [darkly, estilo.scss, oscuro.scss]
+    page-layout: full
+
+execute:
+  echo: false
+  warning: false
+  freeze: false

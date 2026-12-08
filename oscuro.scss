@@ -1,0 +1,19 @@
+/*-- scss:defaults --*/
+$body-bg: #13111c;
+$body-color: #ece9f5;
+$navbar-bg: #13111c;
+$navbar-fg: #ece9f5;
+$primary: #a78bfa;
+$secondary: #f472b6;
+$link-color: #a78bfa;
+
+/*-- scss:rules --*/
+:root {
+  --fondo-tarjeta: #1c1928;
+  --borde: #2d2940;
+  --apagado: #9d98b3;
+}
+.etiqueta.verde { color: #4ade80; }
+.etiqueta.amarillo { color: #fbbf24; }
+.etiqueta.rojo { color: #f87171; }
+.chips button { color: #c4b5fd; }

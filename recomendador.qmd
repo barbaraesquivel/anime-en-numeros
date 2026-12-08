@@ -1,0 +1,130 @@
+---
+title: "Recomendador"
+subtitle: "Contame qué animes te gustaron y te recomiendo otros"
+---
+
+Buscá un anime que te haya gustado, elegilo de la lista y tocá **Agregar**. Podés sumar todos los que quieras: cuantos más agregues, mejores van a ser las recomendaciones. Tu lista queda guardada en este navegador, así que la próxima vez que entres la vas a encontrar.
+
+Las recomendaciones salen de dos lugares: lo que la comunidad de AniList recomienda para cada anime ("si te gustó este, mirá aquel") y los géneros que más se repiten entre los que elegiste.
+
+```{ojs}
+//| echo: false
+catalogo = FileAttachment("datos/catalogo.json").json()
+porId = new Map(catalogo.map(a => [a.id, a]))
+```
+
+```{ojs}
+//| echo: false
+// La lista se guarda en el navegador (localStorage) para no perderla al salir
+function leerGuardados() {
+  try {
+    const ids = JSON.parse(localStorage.getItem("anime-gustos") ?? "[]")
+    return ids.map(id => porId.get(id)).filter(Boolean)
+  } catch (e) { return [] }
+}
+```
+
+```{ojs}
+//| echo: false
+mutable gustos = leerGuardados()
+```
+
+```{ojs}
+//| echo: false
+guardar = {
+  try { localStorage.setItem("anime-gustos", JSON.stringify(gustos.map(g => g.id))) } catch (e) {}
+}
+```
+
+```{ojs}
+//| echo: false
+viewof nuevo = Inputs.text({
+  placeholder: "Escribí el nombre, por ejemplo: Shingeki no Kyojin",
+  datalist: catalogo.map(a => a.titulo),
+  submit: "Agregar",
+  width: 520
+})
+```
+
+```{ojs}
+//| echo: false
+agregar = {
+  const a = catalogo.find(x => x.titulo === nuevo)
+  if (a && !mutable gustos.some(g => g.id === a.id)) mutable gustos = [...mutable gustos, a]
+  if (nuevo && !a) return html`<p class="text-danger">No encontré ese anime. Elegilo de la lista que aparece mientras escribís.</p>`
+  return html``
+}
+```
+
+```{ojs}
+//| echo: false
+elegidos = {
+  if (gustos.length === 0) return html`<p class="text-muted">Todavía no agregaste ningún anime.</p>`
+  const chip = (texto, alHacerClick, clase = "") => {
+    const b = html`<button class=${clase} title="Sacar de la lista">${texto}</button>`
+    b.onclick = alHacerClick
+    return b
+  }
+  return html`<div class="chips">
+    <b>Te gustaron:</b>
+    ${gustos.map(g => chip(g.titulo.split(" / ")[0] + "  ✕", () => { mutable gustos = mutable gustos.filter(x => x.id !== g.id) }))}
+    ${chip("Borrar todo", () => { mutable gustos = [] }, "borrar")}
+  </div>`
+}
+```
+
+```{ojs}
+//| echo: false
+recomendaciones = {
+  if (gustos.length === 0) return []
+  const elegidosIds = new Set(gustos.map(g => g.id))
+
+  // 1. Lo que recomienda la comunidad para cada anime elegido
+  const puntos = new Map()
+  const motivos = new Map()
+  for (const g of gustos) {
+    const maxRating = Math.max(1, ...g.recs.map(r => r[1]))
+    for (const [id, rating] of g.recs) {
+      if (elegidosIds.has(id)) continue
+      puntos.set(id, (puntos.get(id) ?? 0) + rating / maxRating)
+      if (!motivos.has(id)) motivos.set(id, new Set())
+      motivos.get(id).add(g.titulo.split(" / ")[0])
+    }
+  }
+
+  // 2. Los géneros que más se repiten entre los elegidos
+  const generos = new Map()
+  for (const g of gustos) for (const gen of g.generos) generos.set(gen, (generos.get(gen) ?? 0) + 1)
+  const afinidad = a => a.generos.reduce((s, gen) => s + (generos.get(gen) ?? 0), 0)
+    / (gustos.length * Math.max(1, a.generos.length))
+
+  return catalogo
+    .filter(a => !elegidosIds.has(a.id))
+    .map(a => ({
+      ...a,
+      puntos: 2 * (puntos.get(a.id) ?? 0) + afinidad(a) + (a.puntaje ?? 60) / 400,
+      motivo: motivos.has(a.id)
+        ? "Porque te gustó " + [...motivos.get(a.id)].slice(0, 2).join(" y ")
+        : "Por los géneros que te gustan"
+    }))
+    .sort((x, y) => y.puntos - x.puntos)
+    .slice(0, 12)
+}
+```
+
+```{ojs}
+//| echo: false
+gustos.length === 0 ? html`` : html`
+<h2>Te recomiendo</h2>
+<div class="grilla">
+  ${recomendaciones.map(a => html`
+    <a class="poster" href=${a.url} target="_blank" title=${a.titulo}>
+      <div class="imagen"><img src=${a.imagen} alt="" loading="lazy"></div>
+      <div class="texto">
+        <div class="titulo">${a.titulo.split(" / ")[0]}</div>
+        <div class="meta">${a.anio ?? ""} · ${a.puntaje ? (a.puntaje / 10).toFixed(1).replace(".", ",") : "sin puntaje"} · ${a.generos.slice(0, 2).join(", ")}</div>
+        <div class="motivo">${a.motivo}</div>
+      </div>
+    </a>`)}
+</div>`
+```

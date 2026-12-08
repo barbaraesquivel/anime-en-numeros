@@ -1,0 +1,40 @@
+---
+title: "Anime en números"
+subtitle: "Los animes más vistos, cómo le va a cada estreno y recomendaciones según tus gustos"
+---
+
+```{python}
+import pandas as pd
+from IPython.display import HTML, display
+from utils import ESTACIONES, actualizado, historial, num, puntaje, tarjetas
+
+hist = historial()
+actual = hist[(hist["fecha"] == hist["fecha"].max()) & (hist["tipo"] == "TV")].sort_values("miembros", ascending=False)
+estacion = ESTACIONES.get(actual["temporada"].mode().iat[0], "")
+anio = int(actual["anio"].mode().iat[0])
+secuelas = len(pd.read_csv("datos/secuelas.csv").merge(actual, on="id"))
+
+display(HTML(f'''<div class="portada-sitio">
+  <div class="dato"><b>{estacion} {anio}</b><span>temporada actual</span></div>
+  <div class="dato"><b>{len(actual)}</b><span>series de la temporada</span></div>
+  <div class="dato"><b>{secuelas}</b><span>son secuelas</span></div>
+  <div class="dato"><b>{actualizado()}</b><span>última actualización</span></div>
+</div>'''))
+```
+
+## Lo más seguido de esta temporada
+
+```{python}
+display(HTML(tarjetas(
+    actual.head(12),
+    lambda r: f"{num(r['miembros'])} miembros · {puntaje(r['puntaje'])}",
+    puesto=True,
+)))
+```
+
+## ¿Qué hay en el blog?
+
+- **[Esta temporada](temporada.qmd)**: todos los estrenos con un semáforo de éxito, y los que más crecen cada semana.
+- **[Secuelas](secuelas.qmd)**: si a la nueva temporada le va mejor o peor que a la anterior.
+- **[Los más vistos por año](ranking.qmd)**: el top 10 de cada año desde 2000.
+- **[Recomendador](recomendador.qmd)**: elegí los animes que te gustaron y te recomiendo otros.
