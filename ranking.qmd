@@ -21,22 +21,27 @@ display(Markdown(
 ))
 ```
 
-## El top 10 de cada año
+## El top 10
+
+Elegí **Todos** para ver los diez más seguidos desde 2000, o un año para ver su top 10.
 
 ```{python}
-# Un botón por año; solo se muestra el año elegido
+# Un botón por año, más "Todos" al principio; solo se muestra el que está elegido
+todos = rk.sort_values("miembros", ascending=False).drop_duplicates("id").head(10)
+opciones = [("todos", "Todos", todos, lambda r: f"{num(r['miembros'])} miembros · {int(r['anio_ranking'])}")]
+for a in anios:
+    opciones.append((str(a), str(a), rk[rk["anio_ranking"] == a].sort_values("puesto").head(10),
+                     lambda r: f"{num(r['miembros'])} miembros · {r['tipo']}"))
+
 botones = "".join(
-    f'<button data-anio="{a}" class="{"activo" if i == 0 else ""}">{a}</button>' for i, a in enumerate(anios)
+    f'<button data-anio="{clave}" class="{"activo" if i == 0 else ""}">{texto}</button>'
+    for i, (clave, texto, _, _) in enumerate(opciones)
 )
 bloques = "".join(
-    f'<div class="bloque-anio" data-anio="{a}" style="{"" if i == 0 else "display:none"}">'
-    + tarjetas(
-        rk[rk["anio_ranking"] == a].sort_values("puesto").head(10),
-        lambda r: f"{num(r['miembros'])} miembros · {r['tipo']}",
-        puesto=True,
-    )
+    f'<div class="bloque-anio" data-anio="{clave}" style="{"" if i == 0 else "display:none"}">'
+    + tarjetas(filas, meta, puesto=True)
     + "</div>"
-    for i, a in enumerate(anios)
+    for i, (clave, _, filas, meta) in enumerate(opciones)
 )
 display(HTML(f"""<div class="selector-anio">{botones}</div>{bloques}
 <script>
