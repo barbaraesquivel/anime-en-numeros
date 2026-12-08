@@ -26,34 +26,6 @@ Funciona en la compu y en el celular, no hace falta cuenta ni instalar nada. Des
 
 ![Recomendador](capturas/recomendador.png)
 
-## Cómo funciona
 
-Todos los días a la mañana una GitHub Action:
-
-1. Corre `scripts/descargar.py`, que le pide los datos a la API de [AniList](https://anilist.co) y los guarda en `datos/`. De la temporada actual guarda una foto por día en `datos/historial/`, y comparando esas fotos se ve cuánto crece cada anime.
-2. Genera el sitio con [Quarto](https://quarto.org): cada página tiene código Python que lee los datos, hace las cuentas y arma las tablas.
-3. Sube el resultado a la carpeta `docs/`, que se publica con GitHub Pages.
-
-El buscador por género y el recomendador corren directamente en el navegador (Observable JS), por eso responden al instante.
-
-**Sobre la "audiencia":** las plataformas de streaming no publican cuánta gente ve cada anime, así que uso los miembros de AniList (personas que agregaron el anime a su lista) como medida de popularidad.
-
-## Tecnologías
-
-Python (pandas, requests, matplotlib) · Quarto · Observable JS · GitHub Actions · GitHub Pages · API GraphQL de AniList
-
-## Correrlo en tu compu
-
-Necesitás Python y [Quarto](https://quarto.org/docs/get-started/).
-
-```
-py -m pip install -r requirements.txt
-py scripts/descargar.py
-quarto preview
-```
-
-La primera descarga tarda unos minutos.
-
----
 
 Hecho por [Barbara Esquivel](https://github.com/barbaraesquivel)
