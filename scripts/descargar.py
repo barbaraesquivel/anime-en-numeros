@@ -16,6 +16,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from traducciones import ETIQUETAS, GENEROS, GRUPOS
+
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = RAIZ / "datos"
 HISTORIAL = DATOS / "historial"
@@ -191,7 +193,7 @@ def ranking_por_anio():
 
 
 # ---------------------------------------------------------------------------
-# 3. Catálogo para el recomendador: los 1.000 animes más populares
+# 3. Catálogo para el recomendador y el buscador: los 3.000 animes más populares
 # ---------------------------------------------------------------------------
 
 CONSULTA_CATALOGO = """
@@ -208,6 +210,7 @@ query ($pagina: Int) {
       format
       seasonYear
       siteUrl
+      tags { name rank category isMediaSpoiler isAdult }
       recommendations(perPage: 15, sort: RATING_DESC) {
         nodes { rating mediaRecommendation { id } }
       }
@@ -217,8 +220,8 @@ query ($pagina: Int) {
 """
 
 
-def catalogo(paginas=20):
-    animes = []
+def catalogo(paginas=60):
+    animes, grupos = [], {}
     for pagina in range(1, paginas + 1):
         print(f"Catálogo para el recomendador, página {pagina} de {paginas}...")
         res = consultar(CONSULTA_CATALOGO, {"pagina": pagina})["Page"]
@@ -226,6 +229,10 @@ def catalogo(paginas=20):
             if m["format"] == "MUSIC":
                 continue
             romaji, ingles = m["title"]["romaji"], m["title"]["english"]
+            for t in m["tags"]:
+                grupo = GRUPOS.get(t["category"].split("-")[0])
+                if grupo:
+                    grupos[ETIQUETAS.get(t["name"], t["name"])] = grupo
             animes.append({
                 "id": m["id"],
                 "titulo": romaji if not ingles or ingles == romaji else f"{romaji} / {ingles}",
@@ -234,7 +241,13 @@ def catalogo(paginas=20):
                 "anio": m["seasonYear"],
                 "puntaje": m["averageScore"],
                 "popularidad": m["popularity"],
-                "generos": m["genres"],
+                "generos": [GENEROS.get(g, g) for g in m["genres"]],
+                # Subgéneros: solo los que AniList considera importantes para ese anime (rank >= 60)
+                "etiquetas": [
+                    ETIQUETAS.get(t["name"], t["name"]) for t in m["tags"]
+                    if t["rank"] >= 60 and not t["isMediaSpoiler"] and not t["isAdult"]
+                    and t["category"].split("-")[0] in GRUPOS
+                ],
                 "recs": [
                     [n["mediaRecommendation"]["id"], n["rating"]]
                     for n in m["recommendations"]["nodes"]
@@ -249,6 +262,20 @@ def catalogo(paginas=20):
     for a in animes:
         a["recs"] = [r for r in a["recs"] if r[0] in ids]
     (DATOS / "catalogo.json").write_text(json.dumps(animes, ensure_ascii=False), encoding="utf-8")
+
+    # Lista de géneros y subgéneros para los filtros, con cuántos animes tiene cada uno
+    cuenta = {}
+    for a in animes:
+        for e in a["etiquetas"]:
+            cuenta[e] = cuenta.get(e, 0) + 1
+    filtros = {
+        "generos": sorted({g for a in animes for g in a["generos"]}),
+        "subgeneros": [
+            {"nombre": e, "grupo": grupos[e], "cantidad": n}
+            for e, n in sorted(cuenta.items(), key=lambda x: -x[1]) if n >= 10
+        ],
+    }
+    (DATOS / "filtros.json").write_text(json.dumps(filtros, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

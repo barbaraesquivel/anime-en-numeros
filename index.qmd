@@ -34,7 +34,8 @@ display(HTML(tarjetas(
 
 ## ¿Qué hay en el blog?
 
-- **[Esta temporada](temporada.qmd)**: todos los estrenos con un semáforo de éxito, y los que más crecen cada semana.
+- **[Temporada](temporada.qmd)**: todos los estrenos con un semáforo de éxito, y los que más crecen cada semana.
 - **[Secuelas](secuelas.qmd)**: si a la nueva temporada le va mejor o peor que a la anterior.
-- **[Los más vistos por año](ranking.qmd)**: el top 10 de cada año desde 2000.
+- **[Ranking por año](ranking.qmd)**: el top 10 de cada año desde 2000.
+- **[Géneros](buscar.qmd)**: buscá animes marcando los géneros que querés y los que no, por ejemplo drama pero no escolar.
 - **[Recomendador](recomendador.qmd)**: elegí los animes que te gustaron y te recomiendo otros.

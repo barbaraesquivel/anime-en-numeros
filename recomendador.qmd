@@ -3,7 +3,7 @@ title: "Recomendador"
 subtitle: "Contame qué animes te gustaron y te recomiendo otros"
 ---
 
-Buscá un anime que te haya gustado, elegilo de la lista y tocá **Agregar**. Podés sumar todos los que quieras: cuantos más agregues, mejores van a ser las recomendaciones. Tu lista queda guardada en este navegador, así que la próxima vez que entres la vas a encontrar.
+Buscá un anime que te haya gustado, elegilo de la lista y tocá **Agregar**. Podés sumar todos los que quieras: cuantos más agregues, mejores van a ser las recomendaciones. Podés escribir el nombre en japonés o en inglés. Tu lista queda guardada en este navegador, así que la próxima vez que entres la vas a encontrar.
 
 Las recomendaciones salen de dos lugares: lo que la comunidad de AniList recomienda para cada anime ("si te gustó este, mirá aquel") y los géneros que más se repiten entre los que elegiste.
 
@@ -49,9 +49,15 @@ viewof nuevo = Inputs.text({
 ```{ojs}
 //| echo: false
 agregar = {
-  const a = catalogo.find(x => x.titulo === nuevo)
+  // Busco sin importar mayúsculas. Si escribiste solo una parte del nombre,
+  // elijo el más popular que lo contenga (el catálogo ya viene ordenado por popularidad).
+  const q = (nuevo ?? "").trim().toLowerCase()
+  const a = q === "" ? undefined
+    : catalogo.find(x => x.titulo.toLowerCase() === q)
+      ?? catalogo.find(x => x.titulo.toLowerCase().split(" / ").some(t => t.startsWith(q)))
+      ?? catalogo.find(x => x.titulo.toLowerCase().includes(q))
   if (a && !mutable gustos.some(g => g.id === a.id)) mutable gustos = [...mutable gustos, a]
-  if (nuevo && !a) return html`<p class="text-danger">No encontré ese anime. Elegilo de la lista que aparece mientras escribís.</p>`
+  if (nuevo && !a) return html`<p class="text-danger">No encontré ese anime. El buscador tiene los 3.000 animes más populares de AniList; probá con otro nombre (en japonés o en inglés).</p>`
   return html``
 }
 ```

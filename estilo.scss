@@ -153,3 +153,40 @@ form[class*="oi-"] {
     padding: 9px 22px; font-weight: 700; margin-left: 6px;
   }
 }
+
+/* Buscador por género */
+.panel-filtros {
+  background: var(--fondo-tarjeta); border: 1px solid var(--borde);
+  border-radius: 1rem; padding: 1rem 1.2rem; margin-bottom: 1rem;
+  h3 { font-size: 1rem; margin: 0.4rem 0 0.6rem; }
+  details { margin-bottom: 0.4rem; }
+  summary { font-weight: 700; cursor: pointer; padding: 4px 0; }
+  summary small { color: var(--apagado); font-weight: 500; }
+}
+.casillas { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.casilla {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid var(--borde); background: transparent; color: inherit;
+  border-radius: 999px; padding: 4px 12px 4px 8px; font-size: 0.85rem; font-weight: 600;
+  small { color: var(--apagado); font-weight: 500; font-size: 0.72rem; }
+  .caja {
+    width: 16px; height: 16px; border-radius: 4px; border: 2px solid var(--apagado);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; line-height: 1; color: #fff; flex-shrink: 0;
+  }
+  &.si { border-color: #16a34a; background: rgba(22, 163, 74, 0.12); }
+  &.si .caja { background: #16a34a; border-color: #16a34a; }
+  &.si .caja::after { content: "✓"; }
+  &.no { border-color: #dc2626; background: rgba(220, 38, 38, 0.1); text-decoration: line-through; }
+  &.no .caja { background: #dc2626; border-color: #dc2626; }
+  &.no .caja::after { content: "✕"; }
+}
+.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.limpiar {
+  border: 1px solid var(--borde); background: transparent; color: inherit;
+  border-radius: 999px; padding: 6px 16px; font-weight: 700; font-size: 0.85rem;
+  &:hover { border-color: $primary; color: $primary; }
+}
+.resumen { color: var(--apagado); font-size: 0.85rem; }
+
+.navbar .nav-link, .navbar .menu-text { white-space: nowrap; }

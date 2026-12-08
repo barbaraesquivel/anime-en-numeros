@@ -5,6 +5,7 @@ project:
     - "*.qmd"
   resources:
     - datos/catalogo.json
+    - datos/filtros.json
 
 lang: es
 
@@ -17,11 +18,13 @@ website:
       - href: index.qmd
         text: Inicio
       - href: temporada.qmd
-        text: Esta temporada
+        text: Temporada
       - href: secuelas.qmd
         text: Secuelas
       - href: ranking.qmd
-        text: Los más vistos por año
+        text: Ranking por año
+      - href: buscar.qmd
+        text: Géneros
       - href: recomendador.qmd
         text: Recomendador
     right:

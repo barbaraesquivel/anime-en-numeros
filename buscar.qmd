@@ -1,0 +1,143 @@
+---
+title: "Buscar por género"
+subtitle: "Elegí lo que querés ver y lo que no"
+---
+
+Cada casilla tiene tres estados. Tocala **una vez** para que el anime *tenga* ese género (✓), **dos veces** para que *no lo tenga* (✕) y **tres veces** para dejarla vacía. Por ejemplo: ✓ Drama y ✕ Escolar te muestra dramas que no pasan en una escuela.
+
+```{ojs}
+//| echo: false
+catalogo = FileAttachment("datos/catalogo.json").json()
+listas = FileAttachment("datos/filtros.json").json()
+```
+
+```{ojs}
+//| echo: false
+// Panel de casillas. Su valor es { si: [...], no: [...] }
+viewof filtros = {
+  const estado = new Map()   // nombre -> "si" | "no"
+  const casillas = []
+
+  const casilla = (nombre, cantidad) => {
+    const b = html`<button type="button" class="casilla"><span class="caja"></span>${nombre}${
+      cantidad ? html`<small>${cantidad}</small>` : ""}</button>`
+    b.onclick = () => {
+      const actual = estado.get(nombre)
+      const siguiente = actual === undefined ? "si" : actual === "si" ? "no" : undefined
+      if (siguiente) estado.set(nombre, siguiente); else estado.delete(nombre)
+      b.className = "casilla " + (siguiente ?? "")
+      actualizar()
+    }
+    casillas.push(b)
+    return b
+  }
+
+  const porGrupo = new Map()
+  for (const e of listas.subgeneros) porGrupo.set(e.grupo, [...(porGrupo.get(e.grupo) ?? []), e])
+  const grupos = [...porGrupo]
+  const orden = ["Público", "Ambientación", "Temas", "Personajes", "Formato"]
+  grupos.sort((a, b) => orden.indexOf(a[0]) - orden.indexOf(b[0]))
+
+  const limpiar = html`<button type="button" class="limpiar">Limpiar filtros</button>`
+  const resumen = html`<span class="resumen"></span>`
+
+  const panel = html`<div class="panel-filtros">
+    <h3>Géneros</h3>
+    <div class="casillas">${listas.generos.map(g => casilla(g))}</div>
+    <h3>Subgéneros</h3>
+    ${grupos.map(([grupo, items], i) => html`<details open=${i < 2}>
+      <summary>${grupo} <small>(${items.length})</small></summary>
+      <div class="casillas">${items.map(e => casilla(e.nombre, e.cantidad))}</div>
+    </details>`)}
+    <div class="acciones">${limpiar}${resumen}</div>
+  </div>`
+
+  function actualizar() {
+    const si = [...estado].filter(([, v]) => v === "si").map(([k]) => k)
+    const no = [...estado].filter(([, v]) => v === "no").map(([k]) => k)
+    resumen.textContent = si.length + no.length === 0 ? "" :
+      [si.length ? "Con: " + si.join(", ") : "", no.length ? "Sin: " + no.join(", ") : ""].filter(Boolean).join(" · ")
+    panel.value = { si, no }
+    panel.dispatchEvent(new Event("input", { bubbles: true }))
+  }
+
+  limpiar.onclick = () => {
+    estado.clear()
+    casillas.forEach(c => c.className = "casilla")
+    actualizar()
+  }
+
+  panel.value = { si: [], no: [] }
+  return panel
+}
+```
+
+```{ojs}
+//| echo: false
+viewof orden = Inputs.radio(["Más populares", "Mejor puntaje", "Más nuevos"], { label: "Ordenar por", value: "Más populares" })
+```
+
+```{ojs}
+//| echo: false
+viewof desde = Inputs.range([1960, new Date().getFullYear()], { label: "Estrenados desde", step: 1, value: 1960 })
+```
+
+```{ojs}
+//| echo: false
+resultados = {
+  const tiene = (a, x) => a.generos.includes(x) || a.etiquetas.includes(x)
+  const lista = catalogo.filter(a =>
+    (a.anio ?? 0) >= desde &&
+    filtros.si.every(x => tiene(a, x)) &&
+    !filtros.no.some(x => tiene(a, x))
+  )
+  const criterio = {
+    "Más populares": (a, b) => b.popularidad - a.popularidad,
+    "Mejor puntaje": (a, b) => (b.puntaje ?? 0) - (a.puntaje ?? 0),
+    "Más nuevos": (a, b) => (b.anio ?? 0) - (a.anio ?? 0) || b.popularidad - a.popularidad,
+  }[orden]
+  return lista.sort(criterio)
+}
+```
+
+```{ojs}
+//| echo: false
+mutable paginas = 1
+```
+
+```{ojs}
+//| echo: false
+// Cuando cambian los filtros, vuelvo a la primera página de resultados
+reiniciar = { filtros; orden; desde; mutable paginas = 1 }
+```
+
+```{ojs}
+//| echo: false
+{
+  const porPagina = 36
+  const visibles = resultados.slice(0, paginas * porPagina)
+  const puntaje = p => p ? (p / 10).toFixed(1).replace(".", ",") : "sin puntaje"
+  return html`
+  <h2>${resultados.length.toLocaleString("es-AR")} ${resultados.length === 1 ? "anime" : "animes"}</h2>
+  ${resultados.length === 0 ? html`<p class="text-muted">No hay animes que cumplan todo eso. Probá sacando algún filtro.</p>` : ""}
+  <div class="grilla">
+    ${visibles.map(a => html`
+      <a class="poster" href=${a.url} target="_blank" title=${a.titulo}>
+        <div class="imagen"><img src=${a.imagen} alt="" loading="lazy"></div>
+        <div class="texto">
+          <div class="titulo">${a.titulo.split(" / ")[0]}</div>
+          <div class="meta">${a.anio ?? ""} · ${puntaje(a.puntaje)}</div>
+          <div class="meta">${a.generos.slice(0, 3).join(", ")}</div>
+        </div>
+      </a>`)}
+  </div>
+  ${visibles.length < resultados.length ? masResultados(visibles.length) : ""}`
+
+  function masResultados(cuantos) {
+    const b = html`<button type="button" class="limpiar">Mostrar más</button>`
+    b.onclick = () => { mutable paginas = mutable paginas + 1 }
+    return html`<div class="acciones" style="margin-top:16px">${b}
+      <span class="resumen">Mostrando ${cuantos} de ${resultados.length}</span></div>`
+  }
+}
+```
